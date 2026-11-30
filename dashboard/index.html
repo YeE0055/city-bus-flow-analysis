@@ -1,147 +1,712 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<meta charset="UTF-8">
-<title>城市公交客流分析 · 12 个指标汇总</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>城市公共交通刷卡数据客流分析系统</title>
 <style>
-  * { box-sizing: border-box; }
-  body { margin: 0; padding: 32px 24px; background: #f6f8fb; color: #1f2329;
-         font-family: "Microsoft YaHei", system-ui, sans-serif; font-size: 14px; line-height: 1.6; }
-  .wrap { max-width: 1120px; margin: 0 auto; }
-  h1 { font-size: 23px; margin: 0 0 6px; font-weight: 600; }
-  .sub { color: #6b7280; margin-bottom: 22px; }
-  .pick { background: #fff; border: 1px solid #e5e7eb; border-radius: 12px;
-          padding: 18px 20px; margin-bottom: 18px; display: flex; align-items: center;
-          gap: 16px; flex-wrap: wrap; box-shadow: 0 1px 3px rgba(16,24,40,.04); }
-  .pick input { font-size: 14px; }
-  .hint { color: #6b7280; font-size: 13px; }
-  .stat { background: #eef4ff; border: 1px solid #c9dcff; border-radius: 12px;
-          padding: 16px 20px; margin-bottom: 16px; }
-  .stat b { font-size: 19px; color: #185fa5; }
-  .bar { height: 6px; background: #dbe7f8; border-radius: 6px; margin-top: 12px; overflow: hidden; }
-  .bar i { display: block; height: 100%; background: #3b82c4; border-radius: 6px; }
-  .warn { background: #fff4e5; border: 1px solid #ffd8a8; color: #8a4b00;
-          border-radius: 12px; padding: 13px 20px; margin-bottom: 18px; }
-  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 16px; }
-  .card { background: #fff; border: 1px solid #e5e7eb; border-radius: 12px; padding: 18px 20px;
-          box-shadow: 0 1px 3px rgba(16,24,40,.04); }
-  .card.miss { border-style: dashed; background: #fafbfc; box-shadow: none; }
-  .top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-  .name { font-weight: 600; font-size: 15px; }
-  .tag { font-size: 12px; color: #185fa5; background: #e6f1fb; border-radius: 20px;
-         padding: 2px 10px; white-space: nowrap; }
-  .num { font-size: 27px; font-weight: 600; color: #185fa5; margin: 10px 0 2px; }
-  .unit { color: #6b7280; font-size: 12px; }
-  table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 13px; }
-  td { border-top: 1px solid #f0f1f3; padding: 5px 2px; }
-  td:last-child { text-align: right; color: #185fa5; }
-  .foot { color: #9ca3af; font-size: 12px; margin-top: 28px; }
+:root{
+  --bg:#040a14; --panel:rgba(11,23,41,.74); --line:rgba(80,170,255,.17);
+  --cyan:#33e1ff; --blue:#4d8bff; --purple:#a377ff; --pink:#ff5fa8;
+  --green:#2fe3a8; --amber:#ffc55c; --text:#e9f5ff; --muted:#7d99ba;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;min-height:100%}
+body{
+  background:radial-gradient(1200px 700px at 12% -10%,rgba(30,90,170,.24),transparent 60%),
+             radial-gradient(1000px 620px at 90% 0%,rgba(120,60,210,.18),transparent 62%),
+             radial-gradient(900px 700px at 55% 110%,rgba(0,140,190,.13),transparent 60%),
+             var(--bg);
+  color:var(--text);
+  font-family:"Microsoft YaHei","PingFang SC","Segoe UI",Arial,sans-serif;
+  -webkit-font-smoothing:antialiased;
+}
+.gridbg{position:fixed;inset:0;pointer-events:none;z-index:0;
+  background-image:linear-gradient(rgba(90,160,230,.045) 1px,transparent 1px),
+                   linear-gradient(90deg,rgba(90,160,230,.045) 1px,transparent 1px);
+  background-size:46px 46px;
+  mask-image:linear-gradient(180deg,rgba(0,0,0,.9),rgba(0,0,0,.25));
+  -webkit-mask-image:linear-gradient(180deg,rgba(0,0,0,.9),rgba(0,0,0,.25));
+}
+.scan{position:fixed;left:0;right:0;top:0;height:2px;z-index:3;
+  background:linear-gradient(90deg,transparent,var(--cyan),var(--purple),transparent);
+  opacity:.65;box-shadow:0 0 18px rgba(51,225,255,.6)}
+.orb{position:fixed;border-radius:50%;filter:blur(90px);pointer-events:none;z-index:0}
+.orb1{width:420px;height:420px;left:-140px;top:12%;background:rgba(30,120,220,.16)}
+.orb2{width:380px;height:380px;right:-130px;top:48%;background:rgba(140,70,230,.13)}
+.wrap{max-width:1640px;margin:0 auto;padding:22px 26px 42px;position:relative;z-index:2}
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap;
+  padding:16px 22px;border:1px solid var(--line);border-radius:16px;
+  background:linear-gradient(100deg,rgba(14,32,58,.9),rgba(12,24,44,.72));
+  position:relative;overflow:hidden;box-shadow:0 12px 40px rgba(0,0,0,.3)}
+.topbar:before{content:"";position:absolute;top:0;left:0;right:0;height:2px;
+  background:linear-gradient(90deg,transparent,var(--cyan) 25%,var(--purple) 70%,transparent)}
+.brand{display:flex;align-items:center;gap:16px}
+.logo{width:46px;height:46px;border-radius:13px;display:grid;place-items:center;flex:none;
+  background:linear-gradient(140deg,rgba(51,225,255,.22),rgba(163,119,255,.2));
+  border:1px solid rgba(51,225,255,.45);box-shadow:0 0 26px rgba(51,225,255,.28),inset 0 0 18px rgba(51,225,255,.12)}
+h1{font-size:20px;letter-spacing:1.2px;margin:0;font-weight:700}
+.sub{font-size:10px;letter-spacing:2.1px;color:var(--muted);margin-top:6px;text-transform:uppercase}
+.top-right{display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:flex-end}
+.status{font-size:12px;color:var(--muted);display:flex;align-items:center;gap:8px;white-space:nowrap}
+.status b{color:var(--cyan);font-family:Consolas,monospace;font-weight:500;letter-spacing:.5px}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 10px var(--green);
+  animation:pulse 2s infinite}
+@keyframes pulse{50%{opacity:.35;box-shadow:0 0 3px var(--green)}}
+.chips{display:flex;gap:7px;flex-wrap:wrap}
+.chip-s{padding:5px 10px;border:1px solid rgba(90,160,230,.22);border-radius:20px;
+  font-size:11px;color:#9fc0e2;background:rgba(30,70,120,.15);white-space:nowrap}
+.btn{padding:8px 14px;border:1px solid rgba(51,225,255,.42);border-radius:9px;cursor:pointer;
+  font-size:12px;color:var(--cyan);background:rgba(51,225,255,.08);transition:.2s;white-space:nowrap}
+.btn:hover{background:rgba(51,225,255,.2);box-shadow:0 0 18px rgba(51,225,255,.25)}
+.kpis{display:grid;grid-template-columns:repeat(6,1fr);gap:14px;margin:18px 0 16px}
+.kpi{border:1px solid var(--line);border-radius:14px;padding:15px 17px 13px;position:relative;overflow:hidden;
+  background:linear-gradient(150deg,rgba(15,32,56,.86),rgba(9,20,36,.8));
+  animation:rise .6s both;animation-delay:var(--d,0s)}
+.kpi:after{content:"";position:absolute;left:0;top:0;width:34px;height:2px;background:var(--kc,var(--cyan));
+  box-shadow:0 0 12px var(--kc,var(--cyan))}
+.kpi .lab{font-size:12px;color:var(--muted);letter-spacing:.5px}
+.kpi .row{display:flex;align-items:flex-end;justify-content:space-between;gap:8px;margin-top:8px}
+.kpi .val{font-family:Consolas,"DIN Alternate",monospace;font-size:29px;font-weight:700;line-height:1;
+  color:var(--kc,var(--cyan));text-shadow:0 0 22px color-mix(in srgb,var(--kc,var(--cyan)) 45%,transparent)}
+.kpi .unit{font-size:11px;color:var(--muted);margin-left:5px;font-weight:400;text-shadow:none}
+.kpi .foot{font-size:10.5px;color:#6d8bab;margin-top:9px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kpi svg.spark{width:96px;height:30px;flex:none;opacity:.9}
+.grid{display:grid;grid-template-columns:repeat(12,1fr);gap:16px}
+.panel{border:1px solid var(--line);border-radius:14px;padding:15px 18px 16px;position:relative;overflow:hidden;
+  background:var(--panel);backdrop-filter:blur(9px);-webkit-backdrop-filter:blur(9px);
+  box-shadow:0 10px 34px rgba(0,0,0,.22);animation:rise .65s both;animation-delay:var(--d,0s)}
+.panel:before{content:"";position:absolute;top:0;left:0;width:40px;height:2px;background:var(--cyan);box-shadow:0 0 14px var(--cyan)}
+.panel:hover{border-color:rgba(51,225,255,.34)}
+.s3{grid-column:span 3}.s4{grid-column:span 4}.s5{grid-column:span 5}
+.s7{grid-column:span 7}.s8{grid-column:span 8}
+.p-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:6px}
+.p-title{font-size:14.5px;font-weight:650;letter-spacing:.6px}
+.p-en{font-size:9.5px;letter-spacing:1.8px;color:#5f7fa4;margin-top:4px;text-transform:uppercase}
+.p-tag{font-size:10.5px;color:var(--cyan);border:1px solid rgba(51,225,255,.26);
+  padding:3px 9px;border-radius:20px;background:rgba(51,225,255,.06);white-space:nowrap}
+.cv{width:100%}
+svg.chart{width:100%;height:auto;display:block;overflow:visible}
+svg text{font-family:"Microsoft YaHei",Arial,sans-serif}
+.ax{fill:#6f8fb0;font-size:11px}
+.val{fill:#c9e6ff;font-size:11px;font-family:Consolas,monospace}
+.band{fill:rgba(255,197,92,.75);font-size:10px;letter-spacing:.5px}
+.ln{animation:draw 1.5s ease forwards}
+@keyframes draw{from{stroke-dasharray:3000;stroke-dashoffset:3000}to{stroke-dasharray:3000;stroke-dashoffset:0}}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@keyframes cellIn{from{opacity:0;transform:scale(.5)}to{opacity:1;transform:none}}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+@keyframes numIn{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+.scale{display:flex;align-items:center;justify-content:flex-end;gap:8px;font-size:10px;color:var(--muted);margin-top:2px}
+.scale i{display:block;width:120px;height:7px;border-radius:4px;
+  background:linear-gradient(90deg,#10243f,#155a94,#22a8d8,#33e1ff,#a377ff)}
+.hit{cursor:crosshair}
+.range{display:flex;gap:5px}
+.range button{font-size:10.5px;padding:4px 9px;border-radius:6px;cursor:pointer;
+  border:1px solid rgba(90,160,230,.24);background:rgba(30,70,120,.12);color:#8fb0d2;transition:.2s}
+.range button.on{color:#04101e;background:var(--cyan);border-color:var(--cyan);font-weight:700}
+.range button:hover{border-color:var(--cyan)}
+.mini{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:6px}
+.mini div{border:1px solid rgba(90,160,230,.16);background:rgba(20,45,78,.35);border-radius:9px;padding:8px 10px}
+.mini span{display:block;font-size:10.5px;color:var(--muted)}
+.mini b{display:block;font-family:Consolas,monospace;font-size:17px;color:var(--cyan);margin-top:3px}
+.legend{display:flex;flex-direction:column;gap:7px;margin-top:4px}
+.lg{display:flex;align-items:center;gap:8px;font-size:11.5px;color:#a9c6e4}
+.lg i{width:9px;height:9px;border-radius:2px;flex:none}
+.lg b{margin-left:auto;font-family:Consolas,monospace;color:#dbefff}
+.bigcenter{text-align:center;margin-top:2px}
+.bigcenter .n{font-family:Consolas,monospace;font-size:30px;font-weight:700;color:var(--green);
+  text-shadow:0 0 22px rgba(47,227,168,.4)}
+.bigcenter .t{font-size:11px;color:var(--muted);margin-top:4px}
+.note{font-size:11px;color:#87a8c9;margin-top:6px;line-height:1.6}
+.note b{color:var(--amber);font-family:Consolas,monospace}
+.overview{margin-top:18px;border:1px solid var(--line);border-radius:16px;padding:18px 20px 20px;
+  background:linear-gradient(140deg,rgba(13,29,52,.8),rgba(9,20,36,.8));animation:rise .7s both;animation-delay:.6s}
+.ov-head{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:8px;margin-bottom:15px}
+.ov-head h2{font-size:16px;margin:0;letter-spacing:.8px}
+.ov-head span{font-size:10px;color:var(--muted);letter-spacing:1.6px}
+.ov-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:11px}
+.mc{border:1px solid rgba(90,160,230,.16);border-radius:11px;padding:11px 12px;
+  background:rgba(20,44,76,.32);cursor:pointer;transition:.22s;position:relative;overflow:hidden}
+.mc:hover{transform:translateY(-3px);border-color:rgba(51,225,255,.5);box-shadow:0 8px 22px rgba(0,160,230,.18)}
+.mc .id{font-family:Consolas,monospace;font-size:11px;color:var(--cyan);letter-spacing:1px}
+.mc .nm{font-size:11.5px;color:#b9d4ee;margin-top:5px;height:16px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.mc .mv{font-family:Consolas,monospace;font-size:19px;font-weight:700;color:#eaf7ff;margin-top:7px;line-height:1.1}
+.mc .mu{font-size:10px;color:var(--muted);margin-top:4px;height:14px;overflow:hidden}
+.mc:after{content:"";position:absolute;right:-14px;bottom:-14px;width:52px;height:52px;border-radius:50%;
+  background:radial-gradient(circle,rgba(51,225,255,.14),transparent 70%)}
+footer{margin-top:20px;display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;
+  font-size:10.5px;color:#5f7b9c;border-top:1px solid rgba(90,160,230,.12);padding-top:14px}
+#tip{position:fixed;z-index:99;pointer-events:none;opacity:0;transition:opacity .12s;
+  background:rgba(6,18,34,.96);border:1px solid rgba(51,225,255,.4);border-radius:9px;
+  padding:8px 11px;font-size:11.5px;color:#dceeff;line-height:1.7;box-shadow:0 8px 26px rgba(0,0,0,.5);
+  max-width:260px}
+#tip b{color:var(--cyan);font-family:Consolas,monospace}
+#toast{position:fixed;right:24px;bottom:24px;z-index:100;opacity:0;transform:translateY(12px);
+  transition:.3s;padding:11px 16px;border-radius:10px;font-size:12px;
+  background:rgba(8,26,44,.96);border:1px solid rgba(51,225,255,.45);color:var(--cyan)}
+#toast.on{opacity:1;transform:none}
+@media(max-width:1250px){
+  .kpis{grid-template-columns:repeat(3,1fr)}
+  .s3,.s4,.s5,.s7,.s8{grid-column:span 6}
+  .ov-grid{grid-template-columns:repeat(4,1fr)}
+}
+@media(max-width:760px){
+  .wrap{padding:14px}
+  .kpis{grid-template-columns:repeat(2,1fr)}
+  .s3,.s4,.s5,.s7,.s8{grid-column:span 12}
+  .ov-grid{grid-template-columns:repeat(2,1fr)}
+  h1{font-size:16px}
+}
 </style>
 </head>
 <body>
+<div class="gridbg"></div><div class="scan"></div>
+<div class="orb orb1"></div><div class="orb orb2"></div>
+<div id="tip"></div><div id="toast"></div>
+
 <div class="wrap">
-  <h1>城市公共交通刷卡数据 · 客流分析</h1>
-  <div class="sub">4 个人 · 12 个指标。收齐后运行 scripts/run_all.sh，在这里选择生成的 result.csv 查看全部结果。</div>
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo">
+        <svg width="26" height="26" viewBox="0 0 26 26" fill="none">
+          <path d="M3 17h20M5 17V9a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v8" stroke="#33e1ff" stroke-width="1.8" stroke-linecap="round"/>
+          <path d="M5 12h16" stroke="#33e1ff" stroke-width="1.4" opacity=".7"/>
+          <circle cx="8.5" cy="19.5" r="1.8" fill="#a377ff"/><circle cx="17.5" cy="19.5" r="1.8" fill="#a377ff"/>
+          <path d="M8 5.5h10" stroke="#33e1ff" stroke-width="1.4" stroke-linecap="round" opacity=".8"/>
+        </svg>
+      </div>
+      <div>
+        <h1>城市公共交通刷卡数据客流分析系统</h1>
+        <div class="sub">Urban Transit Smart-Card Passenger Flow Analytics</div>
+      </div>
+    </div>
+    <div class="top-right">
+      <div class="status"><span class="dot"></span> 数据已就绪 <b id="clock">--:--:--</b></div>
+      <div class="chips" id="chips"></div>
+      <label class="btn">导入 result.csv<input type="file" id="file" accept=".csv,text/csv" hidden></label>
+    </div>
+  </header>
 
-  <div class="pick">
-    <input type="file" id="file" accept=".csv">
-    <span class="hint">现在显示的是组长已交的 3 个指标，选 result.csv 可换成全组正式结果。</span>
-  </div>
+  <section class="kpis" id="kpis"></section>
 
-  <div id="msg" class="hint" style="margin-bottom:14px">等待选择文件…</div>
-  <div id="out"></div>
+  <section class="grid">
+    <article class="panel s7" style="--d:.08s" id="p-hour">
+      <div class="p-head"><div><div class="p-title">24 小时客流剖面</div><div class="p-en">Hourly Flow Profile</div></div>
+        <div class="p-tag" id="tag-hour"></div></div>
+      <div class="cv" id="c-hour"></div>
+    </article>
+    <article class="panel s5" style="--d:.13s" id="p-heat">
+      <div class="p-head"><div><div class="p-title">日期类型 × 小时 客流热力图</div><div class="p-en">Flow Heatmap</div></div>
+        <div class="p-tag">小时日均客流</div></div>
+      <div class="cv" id="c-heat"></div>
+      <div class="scale">低 <i></i> 高</div>
+    </article>
 
-  <div class="foot">数据换成真实刷卡数据后，重跑各自的 SQL 并覆盖 output/ 里的 CSV 即可</div>
+    <article class="panel s8" style="--d:.18s" id="p-trend">
+      <div class="p-head"><div><div class="p-title">日客流趋势与 7 日移动平均</div><div class="p-en">Daily Passenger Flow Trend</div></div>
+        <div class="range" id="range">
+          <button data-range="14">近 14 天</button><button data-range="30">近 30 天</button>
+          <button data-range="all" class="on">全部</button>
+        </div></div>
+      <div class="cv" id="c-trend"></div>
+    </article>
+    <article class="panel s4" style="--d:.23s" id="p-cal">
+      <div class="p-head"><div><div class="p-title">日历维度客流对比</div><div class="p-en">Calendar Segment</div></div>
+        <div class="p-tag">指标 05 · 06</div></div>
+      <div class="cv" id="c-cal"></div>
+      <div class="mini" id="cal-stats"></div>
+    </article>
+
+    <article class="panel s4" style="--d:.28s" id="p-line">
+      <div class="p-head"><div><div class="p-title">各线路日均客流</div><div class="p-en">Line Load</div></div>
+        <div class="p-tag">指标 03</div></div>
+      <div class="cv" id="c-line"></div>
+    </article>
+    <article class="panel s4" style="--d:.33s" id="p-station">
+      <div class="p-head"><div><div class="p-title">站点日均客流 TOP 10</div><div class="p-en">Station Ranking</div></div>
+        <div class="p-tag">指标 04 · 07</div></div>
+      <div class="cv" id="c-station"></div>
+    </article>
+    <article class="panel s4" style="--d:.38s" id="p-io">
+      <div class="p-head"><div><div class="p-title">站点进出站结构</div><div class="p-en">In / Out Structure</div></div>
+        <div class="p-tag">指标 10</div></div>
+      <div class="cv" id="c-io"></div>
+    </article>
+
+    <article class="panel s5" style="--d:.43s" id="p-month">
+      <div class="p-head"><div><div class="p-title">月度客流趋势</div><div class="p-en">Monthly Trend</div></div>
+        <div class="p-tag">指标 09</div></div>
+      <div class="cv" id="c-month"></div>
+      <div class="note" id="month-note"></div>
+    </article>
+    <article class="panel s3" style="--d:.48s" id="p-stab">
+      <div class="p-head"><div><div class="p-title">工作日客流稳定性</div><div class="p-en">Stability</div></div>
+        <div class="p-tag">指标 11</div></div>
+      <div class="cv" id="c-stab"></div>
+      <div class="bigcenter"><div class="n" id="cv-num"></div><div class="t">变异系数 CV · 越小越平稳</div></div>
+    </article>
+    <article class="panel s4" style="--d:.53s" id="p-quality">
+      <div class="p-head"><div><div class="p-title">累计计数数据质量</div><div class="p-en">Data Quality</div></div>
+        <div class="p-tag">指标 12</div></div>
+      <div class="cv" id="c-quality"></div>
+      <div class="legend" id="q-legend"></div>
+    </article>
+  </section>
+
+  <section class="overview">
+    <div class="ov-head"><h2>12 项核心指标</h2><span>INDICATOR MATRIX · 点击卡片可跳转对应图表</span></div>
+    <div class="ov-grid" id="ov"></div>
+  </section>
+
+  <footer>
+    <span>数据源：data/sample.csv（刷卡记录）· data/dim_date.csv（日历表）· result.csv（指标结果）</span>
+    <span id="foot-right"></span>
+  </footer>
 </div>
 
 <script>
-var OWNER = {'01':'组长','02':'组长','08':'组长','03':'组员 1','04':'组员 1','07':'组员 1',
-             '05':'组员 2','06':'组员 2','09':'组员 2','10':'组员 3','11':'组员 3','12':'组员 3'};
-var NAMES = {'01':'日均刷卡量','02':'高峰小时系数','03':'各线路日均客流',
-  '04':'各站点日均客流','05':'工作日/周末客流比','06':'节假日客流变化率',
-  '07':'客流空间集中度','08':'早晚高峰客流比','09':'月度客流趋势斜率',
-  '10':'站点进出比','11':'工作日客流稳定性','12':'累计计数异常率'};
+const RAW = {"meta":{"records":4561,"days":89,"start":"2026-02-01","end":"2026-04-30","lines":3,"stations":12,"cards":180,"peak_hour":8,"in_total":2205,"out_total":2356},"metrics":[{"id":"01","name":"日均刷卡量","rows":[{"k":"全网","v":51.2472,"u":"人次/天"}]},{"id":"02","name":"高峰小时系数","rows":[{"k":"全网","v":0.1805,"u":"比例"}]},{"id":"03","name":"各线路日均客流","rows":[{"k":"1号线","v":28.191,"u":"人次/天"},{"k":"2号线","v":16.809,"u":"人次/天"},{"k":"3号线","v":6.2472,"u":"人次/天"}]},{"id":"04","name":"各站点日均客流","rows":[{"k":"人民广场","v":9.4157,"u":"人次/天"},{"k":"火车站","v":7.1573,"u":"人次/天"},{"k":"大学城","v":6.1685,"u":"人次/天"},{"k":"科技园","v":5.4494,"u":"人次/天"},{"k":"体育中心","v":4.7978,"u":"人次/天"},{"k":"中心医院","v":4.7416,"u":"人次/天"},{"k":"市政府","v":4.236,"u":"人次/天"},{"k":"东湖公园","v":3.0337,"u":"人次/天"},{"k":"机场北","v":2.6742,"u":"人次/天"},{"k":"软件园","v":1.9551,"u":"人次/天"},{"k":"老城区","v":1.1011,"u":"人次/天"},{"k":"新港码头","v":0.5169,"u":"人次/天"}]},{"id":"05","name":"工作日/周末客流比","rows":[{"k":"ALL","v":1.6545,"u":"比值"}]},{"id":"06","name":"节假日客流变化率","rows":[{"k":"ALL","v":-0.5593,"u":"比例"}]},{"id":"07","name":"客流空间集中度","rows":[{"k":"全网","v":0.9684,"u":"比例"}]},{"id":"08","name":"早晚高峰客流比","rows":[{"k":"全网","v":1.0879,"u":"比例"}]},{"id":"09","name":"月度客流趋势斜率","rows":[{"k":"ALL","v":9.419,"u":"人次/月"}]},{"id":"10","name":"站点进出比","rows":[{"k":"东湖公园","v":0.7532,"u":"ratio"},{"k":"中心医院","v":0.9537,"u":"ratio"},{"k":"人民广场","v":1.0193,"u":"ratio"},{"k":"体育中心","v":0.9587,"u":"ratio"},{"k":"大学城","v":0.4447,"u":"ratio"},{"k":"市政府","v":1.6364,"u":"ratio"},{"k":"新港码头","v":1.7059,"u":"ratio"},{"k":"机场北","v":0.845,"u":"ratio"},{"k":"火车站","v":1.2118,"u":"ratio"},{"k":"科技园","v":2.4397,"u":"ratio"},{"k":"老城区","v":0.7818,"u":"ratio"},{"k":"软件园","v":2.551,"u":"ratio"}]},{"id":"11","name":"工作日客流稳定性","rows":[{"k":"ALL","v":0.1056,"u":"ratio"}]},{"id":"12","name":"累计计数异常率","rows":[{"k":"ALL","v":0.0288,"u":"ratio"}]}],"hourly":[0.0,0.0,0.0,0.0,0.0,0.0,1.76,6.58,7.18,2.9,1.83,1.79,2.6,2.53,1.63,1.64,2.6,5.94,6.71,2.97,1.85,0.74,0.0,0.0],"hourly_total":[0,0,0,0,0,0,157,586,639,258,163,159,231,225,145,146,231,529,597,264,165,66,0,0],"daily":[{"dt":"2026-02-01","label":"02-01","v":32,"t":1},{"dt":"2026-02-02","label":"02-02","v":52,"t":0},{"dt":"2026-02-03","label":"02-03","v":52,"t":0},{"dt":"2026-02-04","label":"02-04","v":52,"t":0},{"dt":"2026-02-05","label":"02-05","v":52,"t":0},{"dt":"2026-02-06","label":"02-06","v":52,"t":0},{"dt":"2026-02-07","label":"02-07","v":32,"t":1},{"dt":"2026-02-08","label":"02-08","v":32,"t":1},{"dt":"2026-02-09","label":"02-09","v":52,"t":0},{"dt":"2026-02-10","label":"02-10","v":52,"t":0},{"dt":"2026-02-11","label":"02-11","v":52,"t":0},{"dt":"2026-02-12","label":"02-12","v":52,"t":0},{"dt":"2026-02-13","label":"02-13","v":52,"t":0},{"dt":"2026-02-14","label":"02-14","v":32,"t":1},{"dt":"2026-02-15","label":"02-15","v":22,"t":2},{"dt":"2026-02-16","label":"02-16","v":22,"t":2},{"dt":"2026-02-17","label":"02-17","v":22,"t":2},{"dt":"2026-02-18","label":"02-18","v":22,"t":2},{"dt":"2026-02-19","label":"02-19","v":22,"t":2},{"dt":"2026-02-20","label":"02-20","v":22,"t":2},{"dt":"2026-02-21","label":"02-21","v":22,"t":2},{"dt":"2026-02-22","label":"02-22","v":32,"t":1},{"dt":"2026-02-23","label":"02-23","v":52,"t":0},{"dt":"2026-02-24","label":"02-24","v":52,"t":0},{"dt":"2026-02-25","label":"02-25","v":52,"t":0},{"dt":"2026-02-26","label":"02-26","v":52,"t":0},{"dt":"2026-02-27","label":"02-27","v":52,"t":0},{"dt":"2026-02-28","label":"02-28","v":52,"t":0},{"dt":"2026-03-01","label":"03-01","v":36,"t":1},{"dt":"2026-03-02","label":"03-02","v":59,"t":0},{"dt":"2026-03-03","label":"03-03","v":59,"t":0},{"dt":"2026-03-04","label":"03-04","v":59,"t":0},{"dt":"2026-03-05","label":"03-05","v":59,"t":0},{"dt":"2026-03-06","label":"03-06","v":59,"t":0},{"dt":"2026-03-07","label":"03-07","v":36,"t":1},{"dt":"2026-03-08","label":"03-08","v":36,"t":1},{"dt":"2026-03-09","label":"03-09","v":59,"t":0},{"dt":"2026-03-10","label":"03-10","v":59,"t":0},{"dt":"2026-03-11","label":"03-11","v":59,"t":0},{"dt":"2026-03-12","label":"03-12","v":59,"t":0},{"dt":"2026-03-13","label":"03-13","v":59,"t":0},{"dt":"2026-03-14","label":"03-14","v":36,"t":1},{"dt":"2026-03-15","label":"03-15","v":36,"t":1},{"dt":"2026-03-16","label":"03-16","v":59,"t":0},{"dt":"2026-03-17","label":"03-17","v":59,"t":0},{"dt":"2026-03-18","label":"03-18","v":59,"t":0},{"dt":"2026-03-19","label":"03-19","v":59,"t":0},{"dt":"2026-03-20","label":"03-20","v":59,"t":0},{"dt":"2026-03-21","label":"03-21","v":36,"t":1},{"dt":"2026-03-22","label":"03-22","v":36,"t":1},{"dt":"2026-03-23","label":"03-23","v":59,"t":0},{"dt":"2026-03-24","label":"03-24","v":59,"t":0},{"dt":"2026-03-25","label":"03-25","v":59,"t":0},{"dt":"2026-03-26","label":"03-26","v":59,"t":0},{"dt":"2026-03-27","label":"03-27","v":59,"t":0},{"dt":"2026-03-28","label":"03-28","v":36,"t":1},{"dt":"2026-03-29","label":"03-29","v":36,"t":1},{"dt":"2026-03-30","label":"03-30","v":59,"t":0},{"dt":"2026-03-31","label":"03-31","v":59,"t":0},{"dt":"2026-04-01","label":"04-01","v":68,"t":0},{"dt":"2026-04-02","label":"04-02","v":68,"t":0},{"dt":"2026-04-03","label":"04-03","v":68,"t":0},{"dt":"2026-04-04","label":"04-04","v":29,"t":2},{"dt":"2026-04-05","label":"04-05","v":29,"t":2},{"dt":"2026-04-06","label":"04-06","v":29,"t":2},{"dt":"2026-04-07","label":"04-07","v":68,"t":0},{"dt":"2026-04-08","label":"04-08","v":68,"t":0},{"dt":"2026-04-09","label":"04-09","v":68,"t":0},{"dt":"2026-04-10","label":"04-10","v":68,"t":0},{"dt":"2026-04-11","label":"04-11","v":42,"t":1},{"dt":"2026-04-12","label":"04-12","v":42,"t":1},{"dt":"2026-04-13","label":"04-13","v":68,"t":0},{"dt":"2026-04-14","label":"04-14","v":68,"t":0},{"dt":"2026-04-15","label":"04-15","v":68,"t":0},{"dt":"2026-04-16","label":"04-16","v":68,"t":0},{"dt":"2026-04-17","label":"04-17","v":68,"t":0},{"dt":"2026-04-18","label":"04-18","v":42,"t":1},{"dt":"2026-04-19","label":"04-19","v":42,"t":1},{"dt":"2026-04-20","label":"04-20","v":68,"t":0},{"dt":"2026-04-21","label":"04-21","v":68,"t":0},{"dt":"2026-04-22","label":"04-22","v":68,"t":0},{"dt":"2026-04-23","label":"04-23","v":68,"t":0},{"dt":"2026-04-24","label":"04-24","v":68,"t":0},{"dt":"2026-04-25","label":"04-25","v":42,"t":1},{"dt":"2026-04-26","label":"04-26","v":68,"t":0},{"dt":"2026-04-27","label":"04-27","v":68,"t":0},{"dt":"2026-04-28","label":"04-28","v":68,"t":0},{"dt":"2026-04-29","label":"04-29","v":68,"t":0},{"dt":"2026-04-30","label":"04-30","v":68,"t":0}],"ma7":[null,null,null,null,null,null,46.29,46.29,46.29,46.29,46.29,46.29,46.29,46.29,44.86,40.57,36.29,32.0,27.71,23.43,22.0,23.43,27.71,32.0,36.29,40.57,44.86,49.14,49.71,50.71,51.71,52.71,53.71,54.71,52.43,52.43,52.43,52.43,52.43,52.43,52.43,52.43,52.43,52.43,52.43,52.43,52.43,52.43,52.43,52.43,52.43,52.43,52.43,52.43,52.43,52.43,52.43,52.43,52.43,53.71,55.0,56.29,55.29,54.29,50.0,51.29,51.29,51.29,51.29,53.14,55.0,60.57,60.57,60.57,60.57,60.57,60.57,60.57,60.57,60.57,60.57,60.57,60.57,60.57,64.29,64.29,64.29,64.29,64.29],"lines":[{"name":"1号线","v":28.191},{"name":"2号线","v":16.809},{"name":"3号线","v":6.2472}],"stations":[{"name":"人民广场","v":9.4157,"in":415,"out":423,"ratio":1.0193},{"name":"火车站","v":7.1573,"in":288,"out":349,"ratio":1.2118},{"name":"大学城","v":6.1685,"in":380,"out":169,"ratio":0.4447},{"name":"科技园","v":5.4494,"in":141,"out":344,"ratio":2.4397},{"name":"体育中心","v":4.7978,"in":218,"out":209,"ratio":0.9587},{"name":"中心医院","v":4.7416,"in":216,"out":206,"ratio":0.9537},{"name":"市政府","v":4.236,"in":143,"out":234,"ratio":1.6364},{"name":"东湖公园","v":3.0337,"in":154,"out":116,"ratio":0.7532},{"name":"机场北","v":2.6742,"in":129,"out":109,"ratio":0.845},{"name":"软件园","v":1.9551,"in":49,"out":125,"ratio":2.551},{"name":"老城区","v":1.1011,"in":55,"out":43,"ratio":0.7818},{"name":"新港码头","v":0.5169,"in":17,"out":29,"ratio":1.7059}],"heat":{"labels":["工作日","周末","节假日"],"data":[[0.0,0.0,0.0,0.0,0.0,0.0,2.27,7.98,8.35,3.27,2.18,2.2,3.03,3.0,1.8,1.97,2.77,7.0,7.98,3.6,2.15,0.88,0.0,0.0],[0.0,0.0,0.0,0.0,0.0,0.0,0.84,4.26,5.84,2.37,1.42,0.74,2.05,1.95,1.63,1.11,2.42,3.63,4.42,1.84,1.53,0.47,0.0,0.0],[0.0,0.0,0.0,0.0,0.0,0.0,0.5,2.6,2.7,1.7,0.5,1.3,1.0,0.8,0.6,0.7,1.9,4.0,3.4,1.3,0.7,0.4,0.0,0.0]]},"calendar":{"workday":60.4333,"weekend":36.5263,"holiday":24.1,"nonholiday":54.6835,"counts":[60,19,10]},"monthly":[{"ym":"2026-02","name":"2月","v":40.9286,"days":28},{"ym":"2026-03","name":"3月","v":52.3226,"days":31},{"ym":"2026-04","name":"4月","v":59.7667,"days":30}],"stability":{"cv":0.1056,"vals":[52,52,52,52,52,52,52,52,52,52,52,52,52,52,52,52,59,59,59,59,59,59,59,59,59,59,59,59,59,59,59,59,59,59,59,59,59,59,68,68,68,68,68,68,68,68,68,68,68,68,68,68,68,68,68,68,68,68,68,68]},"quality":{"rate":0.0288,"neg":52,"dup":74,"normal":4255,"total":4381},"peak":{"hour":8,"morning":13.76,"evening":12.65},"inout":{"in":2205,"out":2356}};
+const C = {cyan:"#33e1ff",blue:"#4d8bff",purple:"#a377ff",pink:"#ff5fa8",green:"#2fe3a8",amber:"#ffc55c"};
+const NS = "http://www.w3.org/2000/svg";
+let UID = 0, M = RAW.metrics;
+const $ = s => document.querySelector(s);
 
-function parse(text) {
-  var lines = text.replace(/^\uFEFF/, '').split(/\r?\n/).filter(function (l) { return l.trim(); });
-  var rows = [];
-  for (var i = 1; i < lines.length; i++) {
-    var c = lines[i].split(',');
-    if (c.length < 4 || !/^[0-9]{2}$/.test(c[0].replace(/["']/g, '').trim())) continue;
-    rows.push({ id: c[0].replace(/["']/g, '').trim(), name: (c[1] || '').replace(/["']/g, ''),
-                key: (c[2] || '').replace(/["']/g, ''), val: (c[3] || '').replace(/["']/g, ''),
-                unit: (c[4] || '').replace(/["']/g, '') });
-  }
-  return rows;
+function S(t,a,txt){
+  const e=document.createElementNS(NS,t);
+  if(a) for(const k in a) e.setAttribute(k,a[k]);
+  if(txt!=null) e.textContent=txt;
+  return e;
+}
+function mk(w,h){return S("svg",{viewBox:"0 0 "+w+" "+h,class:"chart"});}
+function mount(id,svg){const h=document.getElementById(id);h.innerHTML="";h.appendChild(svg);}
+function num(v,d){if(v==null||isNaN(v))return "-";return Number(v).toLocaleString("zh-CN",{minimumFractionDigits:d==null?2:d,maximumFractionDigits:d==null?2:d});}
+function gid(){return "gd"+(++UID);}
+function vgrad(s,c1,c2){
+  const id=gid(),d=S("defs"),g=S("linearGradient",{id:id,x1:0,y1:0,x2:0,y2:1});
+  g.appendChild(S("stop",{offset:"0%","stop-color":c1,"stop-opacity":.95}));
+  g.appendChild(S("stop",{offset:"100%","stop-color":c2,"stop-opacity":.14}));
+  d.appendChild(g);s.appendChild(d);return "url(#"+id+")";
+}
+function hgrad(s,c1,c2){
+  const id=gid(),d=S("defs"),g=S("linearGradient",{id:id,x1:0,y1:0,x2:1,y2:0});
+  g.appendChild(S("stop",{offset:"0%","stop-color":c1,"stop-opacity":.35}));
+  g.appendChild(S("stop",{offset:"100%","stop-color":c2,"stop-opacity":.9}));
+  d.appendChild(g);s.appendChild(d);return "url(#"+id+")";
+}
+function hex(h){h=h.replace("#","");return [parseInt(h.slice(0,2),16),parseInt(h.slice(2,4),16),parseInt(h.slice(4,6),16)];}
+function mix(a,b,t){const A=hex(a),B=hex(b);return "rgb("+A.map((v,i)=>Math.round(v+(B[i]-v)*t)).join(",")+")";}
+function grayscale(t){
+  const stops=["#10243f","#155a94","#22a8d8","#33e1ff","#a377ff"];
+  if(t<=0)return stops[0];
+  const seg=(stops.length-1)*Math.min(t,1), i=Math.min(Math.floor(seg),stops.length-2);
+  return mix(stops[i],stops[i+1],seg-i);
+}
+function anim(el,v,d,suffix){
+  /* 先写定最终值，保证任何渲染环境（含静态截图）数字都是准确的，再只做淡入 */
+  el.textContent=num(v,d)+(suffix||"");
+  el.style.animation="numIn .7s both";
 }
 
-function render(rows, label) {
-  var groups = {}, i;
-  for (i = 0; i < rows.length; i++) {
-    var r = rows[i];
-    if (!groups[r.id]) groups[r.id] = [];
-    groups[r.id].push(r);
+/* ---------- 折线 / 面积图 ---------- */
+function areaLine(id,o){
+  const W=o.W,H=o.H,p=o.pad||{l:52,r:16,t:20,b:30};
+  const s=mk(W,H),n=o.labels.length;
+  let max=o.max||0;
+  if(!max)o.series.forEach(se=>se.data.forEach(v=>{if(v!=null&&v>max)max=v;}));
+  max=max*1.16||1;
+  const pw=W-p.l-p.r,ph=H-p.t-p.b;
+  const X=i=>p.l+(n===1?0:i*pw/(n-1));
+  const Y=v=>p.t+ph-(v/max)*ph;
+  for(let i=0;i<=4;i++){
+    const y=p.t+ph*i/4;
+    s.appendChild(S("line",{x1:p.l,x2:W-p.r,y1:y,y2:y,stroke:"rgba(120,170,220,.13)","stroke-dasharray":"3 5"}));
+    s.appendChild(S("text",{x:p.l-9,y:y+4,"text-anchor":"end",class:"ax"},num(max*(4-i)/4,0)));
   }
-  var done = Object.keys(groups).length;
-  var html = '<div class="stat">' + label + ' 汇总完成 <b>' + done + ' / 12</b> 个指标，共 ' +
-    rows.length + ' 行结果<div class="bar"><i style="width:' +
-    Math.round(done / 12 * 100) + '%"></i></div></div>';
-
-  var missing = Object.keys(NAMES).filter(function (id) { return !groups[id]; });
-  if (missing.length) {
-    html += '<div class="warn">还缺：' + missing.map(function (id) {
-      return id + ' ' + NAMES[id] + '（' + OWNER[id] + '）'; }).join('、') + '</div>';
-  }
-
-  html += '<div class="grid">';
-  Object.keys(NAMES).forEach(function (id) {
-    var g = groups[id];
-    html += '<div class="card' + (g ? '' : ' miss') + '"><div class="top">' +
-      '<span class="name">' + id + ' · ' + NAMES[id] + '</span>' +
-      '<span class="tag">' + OWNER[id] + '</span></div>';
-    if (!g) {
-      html += '<div class="unit" style="margin-top:12px">还没有结果</div>';
-    } else if (g.length === 1 && g[0].key === '全网') {
-      html += '<div class="num">' + g[0].val + '</div><div class="unit">' + g[0].unit + '</div>';
-    } else {
-      html += '<div class="num" style="font-size:20px">' + g.length + ' 个维度</div>';
-      html += '<table>';
-      g.forEach(function (r) {
-        html += '<tr><td>' + r.key + '</td><td>' + r.val + ' ' + r.unit + '</td></tr>';
-      });
-      html += '</table>';
-    }
-    html += '</div>';
+  (o.bands||[]).forEach(b=>{
+    const x1=X(b.a),x2=X(b.b);
+    s.appendChild(S("rect",{x:x1,y:p.t,width:x2-x1,height:ph,fill:b.fill}));
+    s.appendChild(S("text",{x:(x1+x2)/2,y:p.t+13,"text-anchor":"middle",class:"band"},b.t));
   });
-  html += '</div>';
-  document.getElementById('out').innerHTML = html;
+  const st=o.xstep||Math.ceil(n/9);
+  o.labels.forEach((L,i)=>{
+    if(i%st===0||i===n-1)s.appendChild(S("text",{x:X(i),y:H-9,"text-anchor":"middle",class:"ax"},L));
+  });
+  o.series.forEach(se=>{
+    let d="";
+    se.data.forEach((v,i)=>{if(v==null)return;d+=(d?"L":"M")+X(i).toFixed(1)+","+Y(v).toFixed(1)+" ";});
+    const f=se.data.findIndex(v=>v!=null),l=se.data.length-1-[...se.data].reverse().findIndex(v=>v!=null);
+    if(se.fill!==false){
+      const idg=gid(),df=S("defs"),g=S("linearGradient",{id:idg,x1:0,y1:0,x2:0,y2:1});
+      g.appendChild(S("stop",{offset:"0%","stop-color":se.color,"stop-opacity":.32}));
+      g.appendChild(S("stop",{offset:"100%","stop-color":se.color,"stop-opacity":0}));
+      df.appendChild(g);s.appendChild(df);
+      const idx=se.data.map((v,i)=>v==null?null:i).filter(v=>v!=null);
+      let a="";
+      idx.forEach(i=>{a+=(a?"L":"M")+X(i).toFixed(1)+","+Y(se.data[i]).toFixed(1)+" ";});
+      a+="L"+X(idx[idx.length-1]).toFixed(1)+","+Y(0).toFixed(1)+" L"+X(idx[0]).toFixed(1)+","+Y(0).toFixed(1)+" Z";
+      s.appendChild(S("path",{d:a,fill:"url(#"+idg+")"}));
+    }
+    const ln=S("path",{d:d,fill:"none",stroke:se.color,"stroke-width":se.width||2.4,
+      "stroke-linecap":"round","stroke-linejoin":"round",class:se.dash?"":"ln"});
+    if(se.dash)ln.setAttribute("stroke-dasharray","6 5");
+    else ln.style.filter="drop-shadow(0 0 5px "+se.color+"88)";
+    s.appendChild(ln);
+    if(n<=32)se.data.forEach((v,i)=>{if(v!=null)s.appendChild(S("circle",{cx:X(i),cy:Y(v),r:2.7,fill:"#061225",stroke:se.color,"stroke-width":1.7}));});
+  });
+  const cur=S("line",{x1:0,x2:0,y1:p.t,y2:p.t+ph,stroke:"rgba(51,225,255,.5)","stroke-width":1,opacity:0});
+  s.appendChild(cur);
+  const slot=pw/n;
+  o.labels.forEach((L,i)=>{
+    let tip=o.tipPrefix?o.tipPrefix+L:L;
+    o.series.forEach(se=>{if(se.data[i]!=null)tip+="<br><span style=\"color:"+se.color+"\">●</span> "+se.name+" <b>"+num(se.data[i],2)+"</b>";});
+    if(o.unit)tip+=" <span style=\"color:#7d99ba\">"+o.unit+"</span>";
+    const r=S("rect",{x:X(i)-slot/2,y:p.t,width:slot,height:ph,fill:"transparent",class:"hit","data-tip":tip});
+    r.addEventListener("mouseenter",()=>{cur.setAttribute("x1",X(i));cur.setAttribute("x2",X(i));cur.setAttribute("opacity",1);});
+    r.addEventListener("mouseleave",()=>cur.setAttribute("opacity",0));
+    s.appendChild(r);
+  });
+  mount(id,s);
 }
 
-document.getElementById('file').addEventListener('change', function (e) {
-  var f = e.target.files[0];
-  if (!f) return;
-  var reader = new FileReader();
-  reader.onload = function (ev) {
-    var rows = parse(ev.target.result);
-    if (!rows.length) {
-      document.getElementById('msg').textContent = '没读到指标数据，请确认选的是 result.csv';
-      return;
-    }
-    document.getElementById('msg').textContent = '已读取 ' + f.name + '，下面是全组跑出来的正式结果。';
-    render(rows, '正式结果 ·');
-  };
-  reader.readAsText(f, 'UTF-8');
-});
+/* ---------- 垂直柱状图 ---------- */
+function vbar(id,o){
+  const W=o.W,H=o.H,p={l:o.l||46,r:14,t:24,b:o.b||32};
+  const s=mk(W,H),n=o.items.length;
+  let max=o.max||0;
+  if(!max)o.items.forEach(it=>max=Math.max(max,it.v));
+  max=max*1.22||1;
+  const pw=W-p.l-p.r,ph=H-p.t-p.b;
+  const Y=v=>p.t+ph-(v/max)*ph;
+  for(let i=0;i<=4;i++){
+    const y=p.t+ph*i/4;
+    s.appendChild(S("line",{x1:p.l,x2:W-p.r,y1:y,y2:y,stroke:"rgba(120,170,220,.12)","stroke-dasharray":"3 5"}));
+    s.appendChild(S("text",{x:p.l-9,y:y+4,"text-anchor":"end",class:"ax"},num(max*(4-i)/4,0)));
+  }
+  s.appendChild(S("line",{x1:p.l,x2:W-p.r,y1:p.t+ph,y2:p.t+ph,stroke:"rgba(51,225,255,.35)"}));
+  const slot=pw/n,bw=Math.min(o.bw||48,slot*.56);
+  o.items.forEach((it,i)=>{
+    const cx=p.l+slot*(i+.5),x=cx-bw/2,y=Y(it.v),h=Math.max(p.t+ph-y,1);
+    const col=it.color||o.color||C.cyan;
+    s.appendChild(S("rect",{x:x,y:y,width:bw,height:h,rx:4,fill:vgrad(s,col,"#0a1b30"),style:"animation:fade .8s both"}));
+    s.appendChild(S("rect",{x:x,y:y,width:bw,height:2.5,rx:1,fill:col,style:"filter:drop-shadow(0 0 6px "+col+")"}));
+    s.appendChild(S("text",{x:cx,y:y-7,"text-anchor":"middle",class:"val"},num(it.v,o.dec==null?1:o.dec)));
+    s.appendChild(S("text",{x:cx,y:H-9,"text-anchor":"middle",class:"ax"},it.name));
+    s.appendChild(S("rect",{x:p.l+slot*i,y:p.t,width:slot,height:ph,fill:"transparent",class:"hit",
+      "data-tip":it.name+"<br><b>"+num(it.v,o.dec==null?2:o.dec)+"</b> "+(o.unit||"")+(it.tip?"<br>"+it.tip:"")}));
+  });
+  mount(id,s);
+}
 
-// 初始只显示组长已经交的 3 个指标，不会假装 12 个都齐了
-var LEADER = [
-  'metric_id,metric_name,dim_key,value,unit',
-  '01,日均刷卡量,全网,51.2472,人次/天',
-  '02,高峰小时系数,全网,0.1805,比例',
-  '08,早晚高峰客流比,全网,1.0879,比例'
-].join('\n');
-document.getElementById('msg').textContent = '当前显示组长已交的 3 个指标；等 4 人交齐后运行 scripts/run_all.sh，再选 result.csv。';
-render(parse(LEADER), '当前进度 ·');
+/* ---------- 双系列分组柱状图 ---------- */
+function gbar(id,o){
+  const W=o.W,H=o.H,p={l:46,r:12,t:26,b:36};
+  const s=mk(W,H),n=o.items.length;
+  let max=0;o.items.forEach(it=>max=Math.max(max,it.a,it.b));max=max*1.2||1;
+  const pw=W-p.l-p.r,ph=H-p.t-p.b,Y=v=>p.t+ph-(v/max)*ph;
+  for(let i=0;i<=4;i++){
+    const y=p.t+ph*i/4;
+    s.appendChild(S("line",{x1:p.l,x2:W-p.r,y1:y,y2:y,stroke:"rgba(120,170,220,.12)","stroke-dasharray":"3 5"}));
+    s.appendChild(S("text",{x:p.l-8,y:y+4,"text-anchor":"end",class:"ax"},num(max*(4-i)/4,0)));
+  }
+  s.appendChild(S("line",{x1:p.l,x2:W-p.r,y1:p.t+ph,y2:p.t+ph,stroke:"rgba(51,225,255,.3)"}));
+  const slot=pw/n,bw=Math.min(18,slot*.30);
+  o.items.forEach((it,i)=>{
+    const c=p.l+slot*(i+.5);
+    [[it.a,c-bw-2,o.ca],[it.b,c+2,o.cb]].forEach(([v,x,col])=>{
+      const y=Y(v),h=Math.max(p.t+ph-y,1);
+      s.appendChild(S("rect",{x:x,y:y,width:bw,height:h,rx:3,fill:vgrad(s,col,"#0a1b30"),style:"animation:fade .8s both"}));
+      s.appendChild(S("rect",{x:x,y:y,width:bw,height:2.4,rx:1,fill:col}));
+      s.appendChild(S("text",{x:x+bw/2,y:y-5,"text-anchor":"middle",class:"val",style:"font-size:9px"},num(v,0)));
+    });
+    s.appendChild(S("text",{x:c,y:H-10,"text-anchor":"middle",class:"ax",style:"font-size:10px"},it.name));
+    s.appendChild(S("rect",{x:p.l+slot*i,y:p.t,width:slot,height:ph,fill:"transparent",class:"hit",
+      "data-tip":it.name+"<br>进站 <b>"+num(it.a,0)+"</b> 人次<br>出站 <b>"+num(it.b,0)+"</b> 人次<br>进出比 <b>"+num(it.ratio,4)+"</b>"}));
+  });
+  [[o.ca,"进站"],[o.cb,"出站"]].forEach((g,i)=>{
+    const x=p.l+6+i*76,y=p.t-13;
+    s.appendChild(S("rect",{x:x,y:y-8,width:9,height:9,rx:2,fill:g[0]}));
+    s.appendChild(S("text",{x:x+13,y:y,class:"ax",style:"font-size:10px"},g[1]));
+  });
+  mount(id,s);
+}
+
+/* ---------- 水平条形图 ---------- */
+function hbar(id,o){
+  const W=o.W,H=o.H,p={l:o.l||92,r:o.r||54,t:6,b:6};
+  const s=mk(W,H),n=o.items.length,rowH=(H-p.t-p.b)/n;
+  let max=0;o.items.forEach(it=>max=Math.max(max,it.v));max=max*1.02||1;
+  o.items.forEach((it,i)=>{
+    const y=p.t+rowH*i+rowH*.17,bh=rowH*.62;
+    s.appendChild(S("text",{x:p.l-10,y:y+bh/2+4,"text-anchor":"end",class:"ax"},it.name));
+    s.appendChild(S("rect",{x:p.l,y:y,width:W-p.l-p.r,height:bh,rx:3,fill:"rgba(90,150,220,.09)"}));
+    const w=(W-p.l-p.r)*it.v/max,col=it.color||o.color||C.cyan;
+    s.appendChild(S("rect",{x:p.l,y:y,width:Math.max(w,2),height:bh,rx:3,fill:hgrad(s,"#123a63",col),style:"animation:fade .9s both"}));
+    s.appendChild(S("text",{x:W-p.r+6,y:y+bh/2+4,class:"val"},num(it.v,o.dec==null?2:o.dec)));
+    s.appendChild(S("rect",{x:0,y:p.t+rowH*i,width:W,height:rowH,fill:"transparent",class:"hit",
+      "data-tip":it.name+"<br><b>"+num(it.v,o.dec==null?2:o.dec)+"</b> "+(o.unit||"")+(it.tip?"<br>"+it.tip:"")}));
+  });
+  mount(id,s);
+}
+
+/* ---------- 热力图 ---------- */
+function heatmap(id,o){
+  const W=o.W,H=o.H,p={l:64,r:12,t:22,b:26};
+  const s=mk(W,H),cw=(W-p.l-p.r)/24,ch=(H-p.t-p.b)/3;
+  let max=0;o.data.forEach(r=>r.forEach(v=>max=Math.max(max,v)));
+  for(let h=0;h<24;h+=3)s.appendChild(S("text",{x:p.l+cw*(h+.5),y:H-8,"text-anchor":"middle",class:"ax"},String(h).padStart(2,"0")));
+  o.labels.forEach((lab,r)=>{
+    s.appendChild(S("text",{x:p.l-10,y:p.t+ch*(r+.5)+4,"text-anchor":"end",class:"ax"},lab));
+    for(let h=0;h<24;h++){
+      const v=o.data[r][h];
+      const q=S("rect",{x:p.l+cw*h+1.4,y:p.t+ch*r+2,width:cw-2.8,height:ch-4,rx:2,
+        fill:grayscale(v/max),class:"hit",
+        "data-tip":lab+" "+String(h).padStart(2,"0")+":00<br>日均客流 <b>"+num(v,2)+"</b> 人次"});
+      q.style.opacity=0;
+      q.style.animation="cellIn .5s "+(h*.018+r*.08).toFixed(2)+"s ease forwards";
+      s.appendChild(q);
+    }
+  });
+  mount(id,s);
+}
+
+/* ---------- 环形仪表 ---------- */
+function donut(id,o){
+  const W=o.W,H=o.H,s=mk(W,H);
+  const cx=W*.30,cy=H*.5,r=Math.min(H*.34,62),sw=15,CIRC=2*Math.PI*r;
+  s.appendChild(S("circle",{cx:cx,cy:cy,r:r,fill:"none",stroke:"rgba(90,150,220,.13)","stroke-width":sw}));
+  const len=CIRC*Math.min(o.ratio,1);
+  const arc=S("circle",{cx:cx,cy:cy,r:r,fill:"none",stroke:o.color,"stroke-width":sw,
+    "stroke-dasharray":"0 "+CIRC,"stroke-linecap":"round",
+    transform:"rotate(-90 "+cx+" "+cy+")",style:"filter:drop-shadow(0 0 9px "+o.color+")"});
+  s.appendChild(arc);
+  const t0=performance.now();
+  function grow(t){
+    const k=Math.min((t-t0)/1100,1),e=1-Math.pow(1-k,3),L=len*e;
+    arc.setAttribute("stroke-dasharray",L+" "+(CIRC-L));
+    if(k<1)requestAnimationFrame(grow);
+  }
+  requestAnimationFrame(grow);
+  s.appendChild(S("text",{x:cx,y:cy-2,"text-anchor":"middle",fill:o.color,
+    style:"font-family:Consolas,monospace;font-size:24px;font-weight:700"},o.center));
+  s.appendChild(S("text",{x:cx,y:cy+17,"text-anchor":"middle",class:"ax"},o.centerSub||""));
+  o.legend.forEach((g,i)=>{
+    const x=W*.57,y=H*.30+i*26;
+    s.appendChild(S("rect",{x:x,y:y-9,width:9,height:9,rx:2,fill:g.c}));
+    s.appendChild(S("text",{x:x+15,y:y,class:"ax"},g.t));
+    s.appendChild(S("text",{x:W-14,y:y,"text-anchor":"end",class:"val"},g.v));
+  });
+  mount(id,s);
+}
+
+/* ---------- 迷你趋势 ---------- */
+function spark(el,data,color){
+  const w=120,h=32,s=S("svg",{viewBox:"0 0 "+w+" "+h,class:"spark"});
+  const mx=Math.max.apply(null,data)||1,mn=Math.min.apply(null,data);
+  const rg=(mx-mn)||1;
+  let d="";
+  data.forEach((v,i)=>{d+=(d?"L":"M")+(i*w/(data.length-1)).toFixed(1)+","+(h-3-(v-mn)/rg*(h-8)).toFixed(1)+" ";});
+  const id=gid(),df=S("defs"),g=S("linearGradient",{id:id,x1:0,y1:0,x2:0,y2:1});
+  g.appendChild(S("stop",{offset:"0%","stop-color":color,"stop-opacity":.5}));
+  g.appendChild(S("stop",{offset:"100%","stop-color":color,"stop-opacity":0}));
+  df.appendChild(g);s.appendChild(df);
+  s.appendChild(S("path",{d:d+"L"+w+","+h+" L0,"+h+" Z",fill:"url(#"+id+")"}));
+  s.appendChild(S("path",{d:d,fill:"none",stroke:color,"stroke-width":1.8}));
+  el.innerHTML="";el.appendChild(s);
+}
+
+/* ---------- 指标取值 ---------- */
+function mv(id){const g=M.find(x=>x.id===id);return g&&g.rows.length?g.rows[0].v:null;}
+function rowsOf(id){const g=M.find(x=>x.id===id);return g?g.rows:[];}
+
+/* ---------- 顶部 ---------- */
+function renderTop(){
+  const m=RAW.meta;
+  $("#chips").innerHTML='<span class="chip-s">'+m.start+" ~ "+m.end+'</span>'+
+    '<span class="chip-s">'+m.days+' 天</span>'+
+    '<span class="chip-s">'+m.records.toLocaleString()+" 条刷卡记录</span>";
+  $("#foot-right").textContent="离线批处理 · HDFS + Hive · 共 "+m.lines+" 条线路 / "+m.stations+" 个站点 / "+m.cards+" 张卡";
+  $("#tag-hour").textContent="峰值 "+String(m.peak_hour).padStart(2,"0")+":00 · 指标 01/02/08";
+  const items=[
+    {t:"总刷卡客流",v:m.records,d:0,u:"人次",c:C.cyan,f:m.days+" 天累计 · 进出站合计"},
+    {t:"日均刷卡量",v:mv("01"),d:4,u:"人次/天",c:C.blue,f:"指标 01 · 总客流 / 统计天数"},
+    {t:"统计天数",v:m.days,d:0,u:"天",c:C.purple,f:m.start+" ~ "+m.end},
+    {t:"覆盖线路 / 站点",v:m.lines,d:0,u:"条 / "+m.stations+" 站",c:C.green,f:"共 "+m.cards+" 张卡产生记录"},
+    {t:"高峰小时系数",v:mv("02"),d:4,u:"比例",c:C.amber,f:"最忙小时占全日客流比重"},
+    {t:"计数异常率",v:mv("12"),d:4,u:"比例",c:C.pink,f:"指标 12 · 倒退与重复上报"}
+  ];
+  const box=$("#kpis");box.innerHTML="";
+  items.forEach((it,i)=>{
+    const d=document.createElement("div");
+    d.className="kpi";d.style.setProperty("--kc",it.c);d.style.setProperty("--d",(i*.06)+"s");
+    d.innerHTML='<div class="lab">'+it.t+'</div><div class="row"><div><span class="val" data-v="'+(it.v==null?0:it.v)+'" data-d="'+it.d+'">0</span><span class="unit">'+it.u+'</span></div><span class="sp"></span></div><div class="foot">'+it.f+'</div>';
+    box.appendChild(d);
+    anim(d.querySelector(".val"),it.v==null?0:it.v,it.d);
+    spark(d.querySelector(".sp"),RAW.daily.slice(-30).map(x=>x.v),it.c);
+  });
+}
+
+/* ---------- 各图表 ---------- */
+function renderCharts(){
+  const hourLabels=Array.from({length:24},(_,i)=>String(i).padStart(2,"0"));
+  areaLine("c-hour",{
+    W:900,H:270,labels:hourLabels,unit:"人次/天",
+    tipPrefix:"时刻 ",
+    bands:[{a:7,b:9,fill:"rgba(255,197,92,.09)",t:"早高峰"},{a:17,b:19,fill:"rgba(163,119,255,.09)",t:"晚高峰"}],
+    series:[{name:"日均客流",color:C.cyan,data:RAW.hourly}]
+  });
+  heatmap("c-heat",{W:640,H:270,labels:RAW.heat.labels,data:RAW.heat.data});
+  drawTrend("all");
+  const c=RAW.calendar;
+  vbar("c-cal",{W:500,H:230,dec:1,unit:"人次/天",color:C.blue,items:[
+    {name:"工作日",v:c.workday,color:C.cyan,tip:c.counts[0]+" 天"},
+    {name:"周末",v:c.weekend,color:C.purple,tip:c.counts[1]+" 天"},
+    {name:"节假日",v:c.holiday,color:C.pink,tip:c.counts[2]+" 天"}
+  ]});
+  $("#cal-stats").innerHTML=
+    '<div><span>工作日 / 周末客流比 · 05</span><b>'+num(mv("05"),4)+"</b></div>"+
+    '<div><span>节假日客流变化率 · 06</span><b>'+num(mv("06"),4)+"</b></div>";
+  vbar("c-line",{W:500,H:230,dec:2,unit:"人次/天",color:C.cyan,
+    items:RAW.lines.map((x,i)=>({name:x.name,v:x.v,color:[C.cyan,C.purple,C.green][i%3]}))});
+  const top=RAW.stations.slice(0,10);
+  hbar("c-station",{W:500,H:230,dec:2,unit:"人次/天",color:C.blue,
+    items:top.map((x,i)=>({name:x.name,v:x.v,color:i<3?C.cyan:C.blue,tip:"进出比 "+num(x.ratio,4)}))});
+  const ios=RAW.stations.slice(0,6);
+  gbar("c-io",{W:500,H:230,ca:C.cyan,cb:C.purple,items:ios.map(x=>({
+    name:x.name,a:x.in,b:x.out,ratio:x.ratio
+  }))});
+  vbar("c-month",{W:640,H:205,dec:2,unit:"人次/天",color:C.green,
+    items:RAW.monthly.map((x,i)=>({name:x.name,v:x.v,color:[C.blue,C.green,C.amber][i%3],tip:x.days+" 天"}))});
+  const slope=RAW.monthly.length>1?(RAW.monthly[RAW.monthly.length-1].v-RAW.monthly[0].v)/(RAW.monthly.length-1):0;
+  $("#month-note").innerHTML="月度日均客流由 <b>"+num(RAW.monthly[0].v,2)+"</b> 变为 <b>"+num(RAW.monthly[RAW.monthly.length-1].v,2)+
+    "</b> 人次/天；最小二乘斜率 <b>"+num(mv("09"),4)+"</b> 人次/月，逐月"+(slope>0?"上升":"下降")+"。";
+  sparkInto("c-stab",RAW.stability.vals);
+  $("#cv-num").textContent=num(mv("11"),4);
+  const q=RAW.quality;
+  donut("c-quality",{W:500,H:190,ratio:q.rate,color:C.pink,center:num(q.rate*100,2)+"%",centerSub:"异常率",
+    legend:[
+      {t:"差分记录总数",v:num(q.total,0),c:C.blue},
+      {t:"计数倒退",v:num(q.neg,0),c:C.pink},
+      {t:"重复上报",v:num(q.dup,0),c:C.amber}
+    ]});
+  $("#q-legend").innerHTML=
+    '<div class="lg"><i style="background:'+C.green+'"></i>正常差分记录<b>'+num(q.normal,0)+"</b></div>"+
+    '<div class="lg"><i style="background:'+C.pink+'"></i>计数倒退（差值 &lt; 0）<b>'+num(q.neg,0)+"</b></div>"+
+    '<div class="lg"><i style="background:'+C.amber+'"></i>重复上报（差值 = 0）<b>'+num(q.dup,0)+"</b></div>";
+}
+function sparkInto(id,vals){
+  const W=380,H=120,s=mk(W,H),p={t:18,b:8};
+  const mx=Math.max.apply(null,vals)||1;
+  const Y=v=>H-p.b-(v/mx)*(H-p.t-p.b);
+  for(let i=1;i<=3;i++){
+    s.appendChild(S("line",{x1:0,x2:W,y1:H*i/4,y2:H*i/4,stroke:"rgba(120,170,220,.1)","stroke-dasharray":"3 5"}));
+  }
+  const fill=vgrad(s,C.green,"#0b2432");
+  const bw=(W-8)/vals.length;
+  vals.forEach((v,i)=>{
+    const x=4+bw*i,y=Y(v),h=Math.max(H-p.b-y,1);
+    s.appendChild(S("rect",{x:x,y:y,width:Math.max(bw-1.3,1),height:h,rx:1,fill:fill,style:"animation:fade .8s both"}));
+    s.appendChild(S("rect",{x:x,y:y,width:Math.max(bw-1.3,1),height:1.6,fill:C.green,opacity:.85}));
+  });
+  const mean=vals.reduce((a,b)=>a+b,0)/vals.length;
+  s.appendChild(S("line",{x1:0,x2:W,y1:Y(mean),y2:Y(mean),
+    stroke:"rgba(255,197,92,.75)","stroke-dasharray":"5 5"}));
+  s.appendChild(S("text",{x:4,y:11,class:"ax"},"最高 "+num(mx,0)+" 人次"));
+  s.appendChild(S("text",{x:W-4,y:11,"text-anchor":"end",class:"ax"},"虚线 = 均值 "+num(mean,1)));
+  mount(id,s);
+}
+function drawTrend(range){
+  let d=RAW.daily,ma=RAW.ma7;
+  if(range!=="all"){const n=parseInt(range,10);d=d.slice(-n);ma=ma.slice(-n);}
+  areaLine("c-trend",{
+    W:1000,H:250,labels:d.map(x=>x.label),unit:"人次",xstep:Math.max(1,Math.ceil(d.length/10)),
+    series:[
+      {name:"日客流",color:C.blue,data:d.map(x=>x.v),fill:true,width:1.8},
+      {name:"7 日均线",color:C.cyan,data:ma,fill:false,dash:true,width:2.2}
+    ]
+  });
+}
+
+/* ---------- 12 指标矩阵 ---------- */
+const GOTO={"01":"p-hour","02":"p-hour","08":"p-hour","03":"p-line","04":"p-station","07":"p-station",
+  "05":"p-cal","06":"p-cal","09":"p-month","10":"p-io","11":"p-stab","12":"p-quality"};
+function renderOverview(){
+  const ov=$("#ov");ov.innerHTML="";
+  M.forEach(g=>{
+    const multi=g.rows.length>1;
+    const topRow=multi?g.rows.reduce((a,b)=>b.v>a.v?b:a):g.rows[0];
+    const d=document.createElement("div");
+    d.className="mc";
+    d.innerHTML='<div class="id">'+g.id+" / 12</div>"+
+      '<div class="nm" title="'+g.name+'">'+g.name+"</div>"+
+      '<div class="mv">'+num(topRow.v,4)+"</div>"+
+      '<div class="mu">'+(multi?g.rows.length+" 项维度 · 最高 "+topRow.k:topRow.u)+"</div>";
+    d.addEventListener("click",()=>{
+      const t=document.getElementById(GOTO[g.id]);
+      if(!t)return;
+      t.scrollIntoView({behavior:"smooth",block:"center"});
+      t.style.transition="box-shadow .3s";t.style.boxShadow="0 0 0 2px rgba(51,225,255,.6),0 0 34px rgba(51,225,255,.3)";
+      setTimeout(()=>t.style.boxShadow="",1400);
+    });
+    ov.appendChild(d);
+  });
+}
+
+/* ---------- 交互 ---------- */
+document.addEventListener("mousemove",e=>{
+  const t=e.target.closest?e.target.closest("[data-tip]"):null,tip=$("#tip");
+  if(!t){tip.style.opacity=0;return;}
+  tip.innerHTML=t.getAttribute("data-tip");
+  tip.style.opacity=1;
+  tip.style.left=Math.min(e.clientX+15,window.innerWidth-250)+"px";
+  tip.style.top=Math.min(e.clientY+15,window.innerHeight-90)+"px";
+});
+document.querySelectorAll("#range button").forEach(b=>b.addEventListener("click",()=>{
+  document.querySelectorAll("#range button").forEach(x=>x.classList.remove("on"));
+  b.classList.add("on");drawTrend(b.getAttribute("data-range"));
+}));
+function toast(msg){const t=$("#toast");t.textContent=msg;t.classList.add("on");setTimeout(()=>t.classList.remove("on"),2600);}
+function parseCSV(text){
+  text=text.replace(/^\uFEFF/,"");
+  const rows=[];let cur="",row=[],q=false;
+  for(let i=0;i<text.length;i++){
+    const c=text[i];
+    if(q){if(c==="\""){if(text[i+1]==="\""){cur+="\"";i++;}else q=false;}else cur+=c;}
+    else if(c==="\"")q=true;
+    else if(c===","){row.push(cur);cur="";}
+    else if(c==="\n"){row.push(cur);rows.push(row);row=[];cur="";}
+    else if(c!=="\r")cur+=c;
+  }
+  if(cur||row.length){row.push(cur);rows.push(row);}
+  return rows.filter(r=>r.length&&r.some(x=>x.trim()!==""));
+}
+$("#file").addEventListener("change",e=>{
+  const f=e.target.files[0];if(!f)return;
+  const rd=new FileReader();
+  rd.onload=ev=>{
+    const rows=parseCSV(ev.target.result);
+    const head=rows[0].map(x=>x.trim());
+    const idx=head.indexOf("metric_id");
+    if(idx<0){toast("请选择 result.csv（含 metric_id 列）");return;}
+    const gi=k=>head.indexOf(k),g={};
+    for(let i=1;i<rows.length;i++){
+      const r=rows[i],id=(r[gi("metric_id")]||"").trim();
+      if(!/^\d{2}$/.test(id))continue;
+      const o=g[id]||(g[id]={id:id,name:r[gi("metric_name")]||id,rows:[]});
+      o.rows.push({k:r[gi("dim_key")]||"-",v:parseFloat(r[gi("value")])||0,u:r[gi("unit")]||""});
+    }
+    if(!Object.keys(g).length){toast("未读到指标数据");return;}
+    M=Object.keys(g).sort().map(k=>g[k]);
+    renderTop();renderOverview();renderCharts();
+    toast("已载入 "+M.length+" 个指标结果 · 指标矩阵已刷新");
+  };
+  rd.readAsText(f,"UTF-8");
+  e.target.value="";
+});
+setInterval(()=>{$("#clock").textContent=new Date().toLocaleTimeString("zh-CN",{hour12:false});},1000);
+$("#clock").textContent=new Date().toLocaleTimeString("zh-CN",{hour12:false});
+
+renderTop();renderCharts();renderOverview();
 </script>
 </body>
 </html>
